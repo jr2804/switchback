@@ -41,6 +41,28 @@ OpenRouter free models follow the `:free` suffix convention:
 None today. (`big-pickle` used to be listed here; as of 2026-10-23 it appears
 under the `opencode` provider — see `references/opencode-ai.md`.)
 
+### Chat-shape filter — exclude helper endpoints
+
+A `:free` id is not automatically a chat model. OpenRouter's
+`GET /api/v1/models` record declares each model's capability surface, so the
+check happens at query time, before any inference request (never from error
+text):
+
+- `supported_parameters` — a real chat model lists sampling parameters
+  (`temperature`, usually `top_p`/`top_k`, `max_tokens`). Helper endpoints list
+  only their narrow contract:
+  - `scaledown/toolcall:free` → only `tool_choice, tools`
+  - `scaledown/summarize` / `scaledown/extract` → only `max_tokens`
+  Require at least one of `temperature`, `top_p`, `top_k`; drop the rest.
+- `architecture.tokenizer: "Router"` — marks alias routers, not models.
+
+### `openrouter/free` — excluded by default
+
+`openrouter/free` ("Free Models Router") is OpenRouter's random free-model
+router: it has no `:free`/`-free` suffix, selects a backend at random (so the
+served model is invisible), and is frequently busy. Leave it out of the chain.
+The user may add it by hand when they explicitly want the router.
+
 ## Verification
 
 Confirm each candidate model appears in the model-list response. If a

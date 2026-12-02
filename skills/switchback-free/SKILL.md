@@ -32,6 +32,22 @@ list contains only verified free models.
    in the reference files are fallbacks for special cases that don't follow the
    suffix convention.
 
+   **Chat-shape filter (metadata, not error text).** A free id can name a
+   non-chat helper endpoint. OpenRouter's `/api/v1/models` record answers this
+   before any request: a real chat model declares sampling parameters
+   (`temperature`, usually `top_p`/`top_k`) in `supported_parameters`, while a
+   helper declares only its narrow contract — `scaledown/toolcall:free` lists
+   just `tool_choice, tools`, and `scaledown/summarize` / `scaledown/extract`
+   list only `max_tokens`. Require at least one of `temperature`, `top_p`,
+   `top_k` and drop candidates that fail; `architecture.tokenizer: "Router"`
+   also marks alias routers. `opencode models` prints ids only, so the suffix
+   rule stays the sole signal for opencode.ai.
+
+   **Excluded by default:** `openrouter/free` (the "Free Models Router"). It is
+   a router alias, not a concrete model: it hides which model served the request
+   and is frequently busy. Leave it out; the user may add it by hand if they
+   explicitly want it.
+
 4. **Verify models** — For each candidate free model, confirm it appears in the
    provider's model list response. We check the model-list endpoint rather than
    making a full API call because a real API call conflates too many failure
@@ -54,14 +70,35 @@ list contains only verified free models.
    model containing the verified free-model fallback list, sorted
    deterministically (alphabetical by provider, then by model name).
 
-   There is exactly **one** config file:
+   There is exactly **one shared base** config file:
    `~/.config/switchback/switchback.yaml` (relocate the whole directory with
-   the `SWITCHBACK_CONFIG_DIR` environment variable). pi copies such as
+   the `SWITCHBACK_CONFIG_DIR` environment variable), plus an optional per-host
+   overlay beside it (`switchback.pi.yaml`, `switchback.oc.yaml`) merged over
+   the base at load time. pi copies such as
    `~/.pi/agent/switchback.yaml` or `<cwd>/.pi/switchback.yaml` are ignored —
    never write to them; if such a leftover exists, move its entries into the
    shared file. The file must parse and validate on save — the loader throws
    on a broken edit, and a repeated `id:` inside `models:` keeps only the
    first entry and warns.
+
+   Bare ids are canonical: `id: auto` normalises to `switchback/auto`, so the
+   `switchback/` prefix is optional and redundant. Write the bare form (as
+   `switchback.yaml.example` does); keep an existing prefixed id as-is rather
+   than rewriting it unless the user asks.
+
+   **Host-only free models.** `opencode/*` (opencode-zen) free models work only
+   inside OpenCode — pi and plain HTTP clients get `403 FreeTierError` — while
+   `opencode-go/*` and `openrouter/*` work in both hosts. Default: keep the zen
+   entries in the shared chain (OpenCode is the chain's primary host; pi
+   classifies and cycles past them, spending a blocked hop on each). If the
+   user wants pi to stop paying those hops, split with the OpenCode overlay:
+   the base chain carries only host-neutral entries and `switchback.oc.yaml`
+   holds a same-id `auto-free` with the full list. An overlay **replaces** a
+   same-id chain wholesale (`mergeFileConfigs` cannot append fallbacks), so the
+   overlay repeats the shared entries — keep both sides in sync when
+   regenerating. If `switchback.oc.yaml` already carries an `auto-free` entry,
+   the split is already in place: update **both** files, never just the base.
+   Do the split only when asked; the single base is the default.
 
    A chain names its classifier by address in `decisionModel:` (for example
    `decisionModel: typesafe/jev-latest` or `decisionModel: ollama/tev1:0.8b`);

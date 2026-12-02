@@ -59,6 +59,21 @@ opencode.ai free models follow the `-free` suffix convention:
   to classify, block, and cycle past them (the classifier-given resets
   observed in testing were minutes, not days).
 
+### Host-scoped variant (OpenCode overlay)
+
+Keeping zen entries in the shared base is the default. When the user wants pi
+to stop spending a blocked hop per zen entry, split the chain:
+
+- base `~/.config/switchback/switchback.yaml` → `auto-free` holds only
+  `opencode-go/*` + `openrouter/*` (both hosts can serve them);
+- `~/.config/switchback/switchback.oc.yaml` → a same-id `auto-free` holds the
+  full list, zen included.
+
+An overlay entry **replaces** the base entry with the same id wholesale — it
+cannot append fallbacks — so the overlay must repeat every shared fallback.
+Regenerating the skill means updating both files. Only split when asked; if
+`switchback.oc.yaml` already carries the chain, the split exists — update it.
+
 ## Verification
 
 Confirm each candidate model appears in the model-list output for the

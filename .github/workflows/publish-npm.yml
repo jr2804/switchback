@@ -39,6 +39,10 @@
 
 name: publish-npm
 
+# Append [skip release] to the last commit message to skip this workflow.
+# Only jobs that publish are guarded: a tag-push event carries no head_commit,
+# and a dispatch or a human tag push is explicit intent, so those still run.
+
 on:
   workflow_call:
     inputs:
@@ -88,6 +92,7 @@ jobs:
 
   publish-core:
     needs: verify
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip release]')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -116,6 +121,7 @@ jobs:
 
   publish-adapters:
     needs: publish-core
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip release]')
     runs-on: ubuntu-latest
     permissions:
       contents: read

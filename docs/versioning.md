@@ -51,7 +51,11 @@ workflow**: `calver-release.yml` calls it with the tag it just created, and it
 is *not* started by the tag push. That call is required, not a shortcut — a tag
 pushed with the default `GITHUB_TOKEN` does not start another workflow, so
 `on: push: tags` alone would leave every release sitting unpublished. The
-`push: tags` trigger is still declared for tags pushed by a human.
+`push: tags` trigger is still declared for tags pushed by a human. The two
+publish jobs carry the portfolio `[skip release]` guard: a called run sees the
+caller's pushed head commit, and its jobs skip when that message contains the
+marker; a `workflow_dispatch` or a human tag push (no head commit on the event)
+is explicit intent and runs anyway.
 
 It type-checks and tests the tagged tree, then publishes `switchback-core`
 first and the two adapters after it, so a plugin is never released pointing at
